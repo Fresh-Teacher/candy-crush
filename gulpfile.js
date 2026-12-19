@@ -30,30 +30,27 @@ var tsGameTestsProject = ts.createProject({
    target: 'ES5'
 });
 
-//main task for dev
-gulp.task('start', ['browser-sync', 'watch-game']);
-
-//main task for deploy to heroku
-gulp.task('heroku-build', ['clean-deploy', 'copy-package', 'compile-all'], postBuild);
-
-
-gulp.task('browser-sync', ['start-server'], browserSyncTask);
-gulp.task('start-server', ['compile-all'], startServer);
-
-gulp.task('compile-all', ['compile-server', 'compile-public', 'compile-game']);
 gulp.task('compile-server', compileServer);
 gulp.task('compile-public', compilePublic);
 gulp.task('compile-game', compileGame);
-
-gulp.task('watch-all', ['watch-server', 'watch-public', 'watch-game']);
-gulp.task('watch-server', ['compile-server'], watchServer);
-gulp.task('watch-public', ['compile-public'], watchPublic);
-gulp.task('watch-game', ['compile-game'], watchGame);
-gulp.task('watch-game-tests', watchGameTests);
-
 gulp.task('clean-deploy', cleanDeploy);
 gulp.task('clean-js', cleanJs);
 gulp.task('copy-package', copyPackage);
+gulp.task('watch-game-tests', watchGameTests);
+
+gulp.task('compile-all', gulp.parallel('compile-server', 'compile-public', 'compile-game'));
+gulp.task('start-server', gulp.series('compile-all', startServer));
+gulp.task('browser-sync', gulp.series('start-server', browserSyncTask));
+gulp.task('watch-server', gulp.series('compile-server', watchServer));
+gulp.task('watch-public', gulp.series('compile-public', watchPublic));
+gulp.task('watch-game', gulp.series('compile-game', watchGame));
+gulp.task('watch-all', gulp.parallel('watch-server', 'watch-public', 'watch-game'));
+
+//main task for dev
+gulp.task('start', gulp.series('start-server', gulp.parallel(browserSyncTask, watchGame)));
+
+//main task for deploy to heroku
+gulp.task('heroku-build', gulp.series('clean-deploy', 'copy-package', 'compile-all', postBuild));
 
 
 var browserSync = null;
@@ -111,16 +108,16 @@ function watchGameTests() {
 }
 
 function watchServer(params) {
-   gulp.watch(config.tsServerSrc, ['compile-server']);
+   gulp.watch(config.tsServerSrc, gulp.series('compile-server'));
 }
 
 
 function watchPublic(params) {
-   gulp.watch(config.tsPublicSrc, ['compile-public']);
+   gulp.watch(config.tsPublicSrc, gulp.series('compile-public'));
 }
 
 function watchGame(params) {
-   gulp.watch(config.tsGameSrc, ['compile-game']).on('change', function () {
+   gulp.watch(config.tsGameSrc, gulp.series('compile-game')).on('change', function () {
       setTimeout(function () {
          browserSync.reload()
       }, 500)
@@ -152,7 +149,7 @@ function copyPackage(params) {
 }
 
 function cleanDeploy() {
-   return gulp.src('./deploy', { read: false })
+   return gulp.src('./deploy', { read: false, allowEmpty: true })
       .pipe(clean());
 }
 
