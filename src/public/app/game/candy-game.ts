@@ -12,11 +12,17 @@ class CandyGame {
          create: this.create
       });
 
+
    }
 
    game: Phaser.Game;
 
    create() {
+      this.game.scale.scaleMode = Phaser.ScaleManager.SHOW_ALL;
+      this.game.scale.pageAlignHorizontally = true;
+      this.game.scale.pageAlignVertically = true;
+      this.game.scale.refresh();
+
       this.game.state.add("Boot", Boot);
       this.game.state.add("Preloader", Preloader);
       this.game.state.add("Menu", Menu);
